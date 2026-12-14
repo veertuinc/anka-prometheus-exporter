@@ -77,6 +77,25 @@ release:
   draft: false
   prerelease: auto
   mode: replace
+  footer: |
+    {{- if .PreviousTag }}
+    **Full Changelog**: https://github.com/veertuinc/anka-prometheus-exporter/compare/{{ .PreviousTag }}...{{ .Tag }}
+    {{- end }}
 
 changelog:
-  disable: true
+  use: git
+  abbrev: 7
+  filters:
+    exclude:
+      - "^Merge pull request"
+      - "^Merge branch"
+      - "^Merge remote-tracking branch"
+  groups:
+    - title: Security
+      regexp: '(?i)(GO-\d{4}-\d+|CVE-\d{4}-\d+|GHSA-)'
+      order: 0
+    - title: Dependencies
+      regexp: '(?i)^bump '
+      order: 1
+    - title: Changes
+      order: 999

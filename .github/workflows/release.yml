@@ -34,6 +34,17 @@ jobs:
             exit 1
           fi
           echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          HEAD_SHA="$(git rev-parse "${TAG}^{commit}")"
+          PREVIOUS_TAG=""
+          while IFS= read -r candidate_tag; do
+            [[ -z "${candidate_tag}" || "${candidate_tag}" == "${TAG}" ]] && continue
+            candidate_sha="$(git rev-parse "${candidate_tag}^{commit}")"
+            if [[ "${candidate_sha}" != "${HEAD_SHA}" ]]; then
+              PREVIOUS_TAG="${candidate_tag}"
+              break
+            fi
+          done < <(git tag --merged "${TAG}" --sort=-version:refname 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          echo "previous_tag=${PREVIOUS_TAG}" >> "${GITHUB_OUTPUT}"
           if [[ "${VERSION}" == "0.0.0-edge" ]]; then
             # Floating edge channel: publish :edge and :v0.0.0-edge, never :latest.
             {
@@ -58,6 +69,20 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}
+          GORELEASER_PREVIOUS_TAG: ${{ steps.version.outputs.previous_tag }}
+
+      - name: Verify GitHub Release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          BODY="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json body --jq '.body')"
+          TRIMMED="$(printf '%s' "${BODY}" | tr -d '[:space:]')"
+          if [[ -z "${TRIMMED}" || "${TRIMMED}" == "${TAG}" ]]; then
+            echo "ERROR: GitHub Release ${TAG} is missing release notes"
+            exit 1
+          fi
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

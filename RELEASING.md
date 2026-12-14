@@ -29,8 +29,8 @@ A security patch is the latest GitHub shipping tag plus one patch, without the `
    - Parameter **OverwriteExistingRelease** = `false`.
    - Leave **AnkaLicense** and the credential parameters at their job defaults.
 4. Wait for the build. The job runs the private suite. On success it pushes tag `vX.Y.Z`. FAILURE or UNSTABLE does not push the tag. Stop and notify. Do not push the tag yourself.
-5. Tag `v*` starts GitHub workflow `Release`. The workflow needs repo secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Do not paste them. For a shipping tag it publishes the GitHub Release and Docker tags `veertu/anka-prometheus-exporter:latest` and `veertu/anka-prometheus-exporter:vX.Y.Z`.
-6. Confirm the [GitHub Release](https://github.com/veertuinc/anka-prometheus-exporter/releases) and both Docker tags, then post the links.
+5. Tag `v*` starts GitHub workflow `Release`. The workflow needs repo secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Do not paste them. For a shipping tag it publishes the GitHub Release (with auto-generated release notes from commits since the previous shipping tag, verified non-empty) and Docker tags `veertu/anka-prometheus-exporter:latest` and `veertu/anka-prometheus-exporter:vX.Y.Z`.
+6. Confirm the [GitHub Release](https://github.com/veertuinc/anka-prometheus-exporter/releases) (including its release notes) and both Docker tags, then post the links.
 7. Do not run `./generate-dockerhub-tags.bash`.
 8. Do not refresh the edge channel as part of a security patch.
 
@@ -47,9 +47,10 @@ The private suite needs internal hosts, licenses, and vault material. Public Git
    - **Only if the private suite passes:** tags that commit as `vX.Y.Z` and pushes the tag to GitHub (skipped on UNSTABLE/FAILURE)
 5. The GitHub **Release** workflow on `v*` tags:
    - Takes the version from the tag
-   - Runs GoReleaser in replace mode (GitHub Release + zip archives + checksums)
+   - Runs GoReleaser in replace mode (GitHub Release with auto-generated release notes + zip archives + checksums)
+   - Verifies the published GitHub Release has non-empty release notes
    - Pushes `veertu/anka-prometheus-exporter:latest` and `veertu/anka-prometheus-exporter:vX.Y.Z`
-6. Confirm the [GitHub Release](https://github.com/veertuinc/anka-prometheus-exporter/releases) and Docker Hub tags.
+6. Confirm the [GitHub Release](https://github.com/veertuinc/anka-prometheus-exporter/releases) (including its release notes) and Docker Hub tags.
 
 ## Cut / refresh the edge release
 
